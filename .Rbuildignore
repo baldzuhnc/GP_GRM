@@ -1,0 +1,13 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^README\.md$
+^CITATION\.cff$
+^data-raw$
+^website$
+^\.github$
+^CLAUDE\.md$
+^context$
+^\.claude$
+^scratch$
+^LICENSE-CC-BY\.md$

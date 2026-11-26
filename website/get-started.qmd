@@ -1,0 +1,169 @@
+---
+title: "Get started with the R package gpgrm"
+subtitle: "Fit the GP-GRM to ordinal panel data in R, step by step"
+description: "Tutorial: install the R package gpgrm, prepare long-format panel data, fit the Gaussian Process Graded Response Model with stanli, check convergence, and get item thresholds, latent scores and continuous-time trajectories."
+---
+<!-- Generated from vignettes/gpgrm.Rmd by data-raw/make_get_started_page.py; edit the vignette. -->
+
+
+
+This tutorial fits the **Gaussian process graded response model (GP-GRM)** to a small
+ordinal panel, checks convergence, and turns the posterior into item parameters, latent
+scores and continuous-time trajectories.
+
+## 1. Install
+
+```r
+# stanli: the Stan interpreter used for fitting (no C++ toolchain needed)
+install.packages("stanli", repos = "https://seantalts.r-universe.dev")
+stanli::stanli_install() # downloads the stanli runtime once per machine
+
+# gpgrm from GitHub
+# install.packages("remotes")
+remotes::install_github("baldzuhnc/GP_GRM")
+```
+
+## 2. Data: one row per person, item and wave
+
+```r
+library(gpgrm)
+example_panel
+#> # A tibble: 1,920 × 5
+#>    person item    wave date       response
+#>    <chr>  <chr>  <int> <date>        <int>
+#>  1 R001   item_1     1 2018-03-15        5
+#>  2 R001   item_2     1 2018-03-15        4
+#>  3 R001   item_3     1 2018-03-15        4
+#>  4 R001   item_4     1 2018-03-15        2
+#>  5 R001   item_1     2 2018-11-02        5
+#> # ℹ 1,915 more rows
+```
+
+`example_panel` is a simulated panel: 60 respondents, 4 five-point items, 8 waves at
+irregular dates between 2018 and 2024, about 20% of person-waves skipped. Your own data
+need the same long format: a person identifier, an item identifier, the time of the wave
+(a date, or a number in years) and the ordinal response coded 1, ..., C. Missing
+responses can stay in the data as `NA` or be left out.
+
+```r
+prepared <- gpgrm_data(example_panel, time = "date")
+prepared
+#> GP-GRM data
+#>   1584 responses of 60 persons to 4 items with 5 categories at 8 occasions
+#>   time: 0.00 to 5.98 years since 2018-03-15
+#>   82% of person x item x occasion cells observed (336 rows with missing response dropped)
+```
+
+Dates are converted to years since the first wave, the time unit the length-scale prior
+assumes. Every distinct time value is a measurement occasion shared by all persons, so
+use one date per wave (for example the wave's median interview date).
+
+## 3. Fit
+
+```r
+fit <- fit_gp_grm(prepared, seed = 2026)
+fit
+#> GP-GRM fit (stanli)
+#>   60 persons, 4 items, 5 categories, 8 occasions, 1584 responses
+#>   4 chains x (1000 warm-up + 1000 sampling), delta = 0.95, 1.2 min
+#>   divergent transitions: 0
+```
+
+The defaults are 4 chains with 1,000 warm-up and 1,000 sampling iterations and a target
+acceptance rate of 0.95. Fitting uses [stanli](https://github.com/seantalts/stanli),
+which in our benchmarks sampled this model about 2 to 2.5 times faster than cmdstanr.
+
+## 4. Check convergence
+
+```r
+check_fit(fit)
+#> Divergent transitions: 0; iterations at maximum tree depth: 0.
+#> # A tibble: 4 × 5
+#>   group     n max_rhat min_ess_bulk min_ess_tail
+#>   <chr> <int>    <dbl>        <dbl>        <dbl>
+#> 1 alpha     4     1.00        3846.        3469.
+#> 2 tau      16     1.00        3687.        2239.
+#> 3 theta   480     1.00        3031.        2408.
+#> 4 ell      60     1.00        2241.        1570.
+```
+
+Use the results only if R-hat is below 1.01 and the effective sample sizes are large
+(rule of thumb: above 400) for the quantities you report. Otherwise increase `warmup`
+and `samples`.
+
+## 5. Item parameters {#item-parameters}
+
+```r
+item_parameters(fit)
+#> # A tibble: 20 × 9
+#>    item   parameter threshold   mean median   lower  upper  rhat ess_bulk
+#>    <chr>  <chr>         <int>  <dbl>  <dbl>   <dbl>  <dbl> <dbl>    <dbl>
+#>  1 item_1 alpha            NA  1.11   1.10    0.760  1.53  1.00     4076.
+#>  2 item_1 tau               1 -8.21  -7.99  -12.2   -5.66  1.00     3899.
+#>  3 item_1 tau               2 -3.90  -3.88   -4.62  -3.26  1.00     4831.
+#>  4 item_1 tau               3 -2.88  -2.86   -3.45  -2.40  1.00     3962.
+#>  5 item_1 tau               4 -2.58  -2.56   -3.12  -2.13  1.00     3807.
+#>  6 item_2 alpha            NA  0.891  0.885   0.666  1.15  1.00     3846.
+#> # ℹ 14 more rows
+```
+
+`alpha` are the discriminations (their product is fixed to 1), `tau` the item-specific
+thresholds on the latent scale: the probability of answering category *c* or lower is
+logit⁻¹(τ<sub>jc</sub> − α<sub>j</sub> θ<sub>i</sub>(t)). Unlike in models with shared
+thresholds, each item can place, stretch and space its categories differently.
+
+## 6. Latent scores and length scales
+
+```r
+latent_scores(fit)
+#> # A tibble: 480 × 10
+#>    person  time date       observed    mean  median  lower upper  rhat ess_bulk
+#>    <chr>  <dbl> <date>     <lgl>      <dbl>   <dbl>  <dbl> <dbl> <dbl>    <dbl>
+#>  1 R001   0     2018-03-15 TRUE      0.169   0.170  -0.983 1.35  1.00     8175.
+#>  2 R001   0.635 2018-11-02 TRUE      0.210   0.211  -0.829 1.29  1.00     7709.
+#>  3 R001   1.26  2019-06-20 TRUE      0.226   0.211  -0.803 1.37  0.999    6109.
+#>  4 R001   2.15  2020-05-08 TRUE      0.138   0.0955 -0.963 1.50  1.000    4276.
+#>  5 R001   2.91  2021-02-11 FALSE    -0.0647 -0.110  -1.19  1.28  0.999    3735.
+#> # ℹ 475 more rows
+
+length_scales(fit)
+#> # A tibble: 60 × 7
+#>   person  mean median lower upper  rhat ess_bulk
+#>   <chr>  <dbl>  <dbl> <dbl> <dbl> <dbl>    <dbl>
+#> 1 R001    3.18   2.68 1.15   8.12  1.00    3169.
+#> 2 R002    3.61   2.95 1.11   9.52  1.00    3520.
+#> 3 R003    2.95   2.30 0.955  9.18  1.00    2372.
+#> # ℹ 57 more rows
+```
+
+`latent_scores()` gives θ<sub>i</sub>(t) at every wave for every person, including the
+waves a person skipped (`observed = FALSE`, here R001 in 2021). `length_scales()`
+gives ℓ<sub>i</sub>, how fast a person's attitude can change (in years). With 8 waves the
+data say little about ℓ<sub>i</sub>; the posteriors stay close to the prior.
+
+## 7. Trajectories in continuous time
+
+```r
+trajectories <- interpolate_trajectories(fit, persons = c("R001", "R002", "R003", "R004", "R005", "R006"))
+plot_trajectories(trajectories, scores = latent_scores(fit))
+```
+
+![Posterior trajectories of six respondents from the example panel.](assets/get_started_trajectories.png){fig-alt="Six panels, one per respondent, each showing the posterior mean latent trajectory from 2018 to 2024 with a 95 percent credible band; filled points mark answered waves, open points skipped waves."}
+
+`interpolate_trajectories()` evaluates every trajectory on a grid (default: every 0.1
+years) by drawing from the Gaussian process conditional on each posterior draw. Use
+`times` for specific dates, for example the dates of events or of digital trace data
+you want to link to the survey, and `summary = FALSE` for the draws themselves.
+
+## 8. Next steps {#next-steps}
+
+- **Group trajectories** after estimation: average the draws (`summary = FALSE`) within
+  groups, so that the uncertainty of each person's trajectory carries over.
+- **Shared thresholds:** `gpgrm_stan_file("gp_rsm")` is the Stan code of the GP-RSM, the
+  rating-scale variant with one set of thresholds for all items. Fit it with
+  `stanli::stanli_model(file = gpgrm_stan_file("gp_rsm"), data = prepared$stan_data)`
+  and `stanli::sample_model()`.
+- **Model comparison and posterior predictive checks:** `fit_gp_grm(..., log_lik = TRUE)`
+  also stores the pointwise log-likelihood and replicated data `y_rep`.
+- **Plan a study:** `simulate_gp_grm()` simulates panels with known truth to check
+  recovery for your number of persons, items and waves.

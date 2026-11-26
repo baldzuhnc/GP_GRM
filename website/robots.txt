@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://baldzuhnc.github.io/GP_GRM/sitemap.xml

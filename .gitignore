@@ -1,0 +1,23 @@
+# AI context: never synced
+CLAUDE.md
+context/
+.claude/
+scratch/
+
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Rdata
+*.Rproj
+*.rds
+Rplots.pdf
+/doc/
+/Meta/
+*.tar.gz
+gpgrm.Rcheck/
+
+# Website build
+website/_site/
+website/.quarto/
+website/*_files/

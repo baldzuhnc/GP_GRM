@@ -1,0 +1,131 @@
+---
+title: "GP-GRM: Gaussian Process Graded Response Model"
+subtitle: "Bayesian longitudinal IRT for ordinal panel data, with the R package gpgrm"
+description: "The Gaussian Process Graded Response Model (GP-GRM) estimates continuous-time latent trajectories from ordinal survey items with item-specific thresholds. Free R package gpgrm, fitted with Stan (stanli)."
+toc: false
+author:
+  - name: Clemens Baldzuhn
+    affiliation: GESIS – Leibniz Institute for the Social Sciences
+  - name: Frank Mangold
+    affiliation: GESIS – Leibniz Institute for the Social Sciences
+  - name: Nadja Klein
+    affiliation: Karlsruhe Institute of Technology
+---
+
+The **Gaussian Process – Graded Response Model (GP-GRM)** is a Bayesian longitudinal item
+response theory (IRT) model for ordinal survey items that are measured repeatedly over time. It
+gives every respondent a **latent trajectory in continuous time**, modelled as a Gaussian process,
+and lets every item have **its own response thresholds** (graded response model
+[@samejimaGeneralGradedResponse]). Earlier Gaussian Process IRT (GP-IRT) models
+[@chenLatentGaussianProcess; @kangFlexibleBayesianModeling; @mcbrideHierarchicalGaussianProcess]
+assume that all items share one set of thresholds; the GP-GRM relaxes this. The R package
+**gpgrm** fits the model to your own panel data.
+
+```r
+install.packages("stanli", repos = "https://seantalts.r-universe.dev")
+stanli::stanli_install()
+remotes::install_github("baldzuhnc/GP_GRM")
+
+library(gpgrm)
+fit <- fit_gp_grm(gpgrm_data(example_panel, time = "date"))
+```
+
+[Get started →](get-started.qmd){.btn .btn-primary} [Code on GitHub](https://github.com/baldzuhnc/GP_GRM){.btn .btn-outline-secondary} [Paper on arXiv (link follows)]{.btn .btn-outline-secondary .disabled}
+
+![How the GP-GRM works: a respondent's latent attitude evolves in continuous time as a Gaussian process. The band (posterior mean, draws and 90% interval) widens between interviews; grey lines are prior draws. At each interview, the attitude produces ordinal answers to four items through item-specific thresholds (right).](assets/gp_grm_overview.png){fig-alt="Diagram: an orange latent trajectory over seven irregularly spaced interviews with an uncertainty band that widens in the long gap between interviews 3 and 4; below, the 1-to-5 answers to four items at each interview; right, four bars showing each item's own threshold positions."}
+
+## What the simulation studies show
+
+::: {.findings}
+
+::: {.card-finding}
+### Item-specific thresholds pay off
+Item-specific thresholds improve predictive performance when category structures differ across items,
+with little cost when shared thresholds suffice. [Study 1 →](simulation.qmd#study-1)
+:::
+
+::: {.card-finding}
+### Gaps are bridged from both sides
+Recovery of latent attitudes under missingness depends on both the duration and the temporal location
+of missing episodes: interior gaps are recovered better than gaps at the start or end of a trajectory.
+[Study 2 →](simulation.qmd#study-2)
+:::
+
+::: {.card-finding}
+### Short panels suffice for latent states
+Latent trait estimates remain comparatively stable across shorter panels, whereas estimating
+individual temporal dependence requires more observations. [Study 3 →](simulation.qmd#study-3)
+:::
+
+:::
+
+## What the GP-GRM lets you do {#capabilities}
+
+The Gaussian Process component turns a handful of survey waves into a trajectory for every
+respondent. For social-science research, this opens up several uses:
+
+::: {.capabilities}
+
+::: {.card-capability}
+#### Trajectories in continuous time
+Each respondent's latent attitude is a smooth function of time that can be evaluated at any date, also
+between waves and with irregularly spaced waves. [GP prior widget →](model.qmd#the-gaussian-process-prior-what-the-length-scale-means)
+:::
+
+::: {.card-capability}
+#### Bridging missing waves
+Skipped waves are bridged from the posterior without a separate imputation step. Interior gaps,
+constrained by observations on both sides, are recovered best. [Study 2 →](simulation.qmd#study-2)
+:::
+
+::: {.card-capability}
+#### Any grouping after estimation
+Group trajectories, for example of a party's eventual supporters, are computed from the person
+trajectories without putting group membership into the model. They describe, they don't explain.
+[How to →](get-started.qmd#next-steps)
+:::
+
+::: {.card-capability}
+#### Person-specific analyses and linkage
+Every trajectory comes with full posterior uncertainty, supporting process-oriented, person-specific
+analyses [@molenaarManifestoPsychologyIdiographic] and the alignment of attitudes with data observed
+between survey waves, such as digital trace data [@stierIntegratingSurveyData].
+:::
+
+:::
+
+## When should I use the GP-GRM?
+
+- You have **panel or longitudinal survey data** with several **ordinal (Likert-type) items**
+  measuring one latent attitude or trait, answered at two or more waves.
+- Waves are **irregularly spaced** or respondents **skip waves**, and you want trajectories
+  rather than wave-by-wave scores.
+- Items **use their response categories differently**. If all items share one category
+  structure, the shared-threshold GP-RSM is the simpler model; its Stan code ships with the
+  package.
+
+In the paper, the GP-GRM is applied to three attitude scales of the GESIS Panel.pop
+[@ZA5665]: attitudes toward the energy transition, confidence in political institutions and
+attitudes toward refugees.
+
+## Explore
+
+- [**Get started**](get-started.qmd): install the R package and fit the GP-GRM to a panel,
+  step by step.
+- [**The model**](model.qmd): play with thresholds, the Gaussian-process prior, and how the GP
+  fills in missing waves.
+- [**Simulation studies**](simulation.qmd): GP-GRM vs. GP-RSM, recovery under missingness and
+  under shorter panels.
+
+## How to cite
+
+> Baldzuhn, C., Mangold, F., & Klein, N. (2026). *The Gaussian Process–Graded Response Model for
+> continuous estimation of attitudinal dynamics with item-specific thresholds*. arXiv preprint
+> arXiv:XXXX.XXXXX. <!-- TODO arXiv: replace XXXX.XXXXX here, in the button above, README.md, CITATION.cff, inst/CITATION -->
+
+Preprint on arXiv: *link follows*.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

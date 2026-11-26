@@ -1,0 +1,358 @@
+---
+title: "Simulation studies"
+subtitle: "Predictive performance, missing waves and panel length"
+description: "Simulation results for the GP-GRM: when item-specific thresholds beat shared thresholds (GP-RSM), how well latent trajectories are recovered under missing waves, and how many panel waves are needed."
+---
+
+{{< include _setup.qmd >}}
+
+```{ojs}
+//| output: false
+sim = FileAttachment("assets/sim_results.json").json()
+```
+
+We conduct three simulation studies to evaluate complementary properties of the GP-GRM.
+[Study 1](#study-1) compares its predictive performance with the shared-threshold GP-RSM under
+data-generating processes corresponding to both measurement specifications. [Study 2](#study-2)
+examines recovery of latent trajectories under structured patterns of missing observations.
+[Study 3](#study-3) investigates how recovery of latent trajectories and individual-specific length
+scales change with the number of observed panel waves.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## How the simulation settings are calibrated
+
+Across all three studies, the data-generating processes are calibrated to the three measurement
+scales from the GESIS Panel.pop [@ZA5665] that are analyzed in the paper:
+attitudes toward the energy transition, confidence in political institutions, and attitudes toward
+refugees. Each scale defines one empirically calibrated setting, referred to as the **Energy
+transition**, **Institutions**, and **Refugees** settings. The settings differ in the number of items
+(4–10), response categories (5–7), measurement occasions (12–13), and estimated item and trajectory
+parameters.
+
+The GP-GRM is fitted to the complete-case subsample of each scale (participants with responses on all
+items at all occasions), and its posterior medians, taken elementwise, serve as ground-truth
+parameters: latent traits $\boldsymbol{\Theta}^*$, discriminations $\boldsymbol{\alpha}^*$ and
+thresholds $\boldsymbol{\tau}^*$. Replicate datasets are simulated from them with the observational
+model. For the GP-RSM data-generating process in Study 1, the GP-RSM is fitted analogously and its
+posterior medians are used, including $\tau_c^*$ and $\delta_j^*$. The length scales do not enter the
+simulation, since responses are simulated given $\boldsymbol{\Theta}^*$. The posterior medians
+$\boldsymbol{\ell}^*$ serve as reference values for length-scale recovery.
+:::
+
+## Study 1 · Do item-specific thresholds improve prediction? GP-GRM vs. GP-RSM {#study-1}
+
+For each of the three settings, we consider two data-generating processes (DGPs): one corresponding
+to the GP-GRM and one corresponding to the GP-RSM. For each combination of setting and DGP, we
+generate 101 replicate datasets, fit both models to 100 of them, and evaluate predictions for the
+remaining holdout replicate: 2 models × 2 DGPs × 3 settings × 100 replicates = 1,200 model fits.
+Predictive performance is assessed through out-of-sample density forecasting
+[cf. @smithBayesianInferenceRegression] with two proper scoring rules [@gneitingStrictlyProperScoring],
+the logarithmic score (LS) and the ranked probability score (RPS), each averaged over held-out
+responses. Score differences are oriented such that **positive values indicate better predictive
+performance of the GP-GRM**.
+
+:::: {.widget}
+
+```{ojs}
+viewof s1metric = Inputs.radio(
+  new Map([["Logarithmic score (ΔLS)", "diff_ls"], ["Ranked probability score (ΔRPS)", "diff_rps"]]),
+  {value: "diff_ls", label: "Score difference"}
+)
+```
+
+```{ojs}
+dgpLabel = ({gp_grm: "GP-GRM", gp_rsm: "GP-RSM"})
+
+s1rows = {
+  // Deterministic horizontal jitter so the points do not move when the score is switched
+  let seed = 3;
+  const u = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  return sim.comparison.map((d) => ({
+    ...d,
+    setting: settingLabels[d.dataset],
+    xj: (d.dgp === "gp_grm" ? 0 : 1) + (u() - 0.5) * 0.45,
+    value: d[s1metric]
+  })).filter((d) => Number.isFinite(d.value)); // replicates without a score (NA in the source) are skipped
+}
+
+s1medians = settingKeys.flatMap((k) => ["gp_grm", "gp_rsm"].map((g) => {
+  const v = s1rows.filter((d) => d.dataset === k && d.dgp === g).map((d) => d.value).sort((a, b) => a - b);
+  const m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+  const x = g === "gp_grm" ? 0 : 1;
+  return {setting: settingLabels[k], dgp: g, x1: x - 0.3, x2: x + 0.3, median: m,
+          share: v.filter((d) => d > 0).length / v.length};
+}))
+
+Plot.plot({
+  width: Math.min(width, 860),
+  height: 340,
+  marginLeft: 75,
+  marginBottom: 45,
+  style: plotStyle,
+  fx: {domain: settingKeys.map((k) => settingLabels[k]), label: null},
+  x: {domain: [-0.6, 1.6], ticks: [0, 1], tickFormat: (d) => (d === 0 ? "GP-GRM" : "GP-RSM"),
+      label: "Data-generating process", labelAnchor: "center"},
+  y: {label: s1metric === "diff_ls" ? "ΔLS (↑ GP-GRM better)" : "ΔRPS (↑ GP-GRM better)", labelAnchor: "center", grid: true,
+      tickFormat: (d) => d.toFixed(3)},
+  marks: [
+    Plot.ruleY([0], {stroke: pal.muted, strokeDasharray: "4,3"}),
+    Plot.dot(s1rows, {fx: "setting", x: "xj", y: "value", r: 2.5, fill: pal.blue, fillOpacity: 0.55}),
+    Plot.link(s1medians, {fx: "setting", x1: "x1", x2: "x2", y1: "median", y2: "median", stroke: pal.text, strokeWidth: 2}),
+    Plot.tip(s1rows, Plot.pointer({fx: "setting", x: "xj", y: "value",
+      title: (d) => `${d.setting}, DGP ${dgpLabel[d.dgp]}\nReplicate ${d.replicate}\n${s1metric === "diff_ls" ? "ΔLS" : "ΔRPS"} = ${d.value.toFixed(4)}`}))
+  ]
+})
+```
+
+```{ojs}
+html`<div class="legend-row">
+  <span><span class="key dot" style="background:${pal.blue};opacity:.6"></span>one holdout replicate</span>
+  <span><span class="key" style="color:${pal.text}"></span>median over 100 replicates</span>
+  <span><span class="key dashed" style="color:${pal.muted}"></span>no difference</span>
+</div>`
+```
+
+::: {.callout-tip collapse="true" appearance="minimal"}
+## Table view
+
+```{ojs}
+Inputs.table(s1medians.map((d) => ({
+  Setting: d.setting, DGP: dgpLabel[d.dgp],
+  "Median difference": +d.median.toFixed(4),
+  "Share of replicates favouring the GP-GRM": `${Math.round(100 * d.share)}%`
+})), {layout: "auto"})
+```
+:::
+
+::::
+
+When data are generated under the GP-GRM, the GP-GRM achieves better predictive performance than the
+GP-RSM in every replicate across all three settings and both scoring rules. The magnitude of this
+difference varies across settings: it is similar for the Energy transition and Refugees settings and
+considerably smaller for the Institutions setting. When data are generated under the GP-RSM,
+differences between the two models are close to zero, with the GP-RSM performing marginally better.
+The additional flexibility of the GP-GRM therefore entails negligible predictive costs when the shared
+threshold specification generates the data.
+
+**Item-specific threshold configurations yield consistent predictive gains when threshold
+heterogeneity is present, while the costs of additional flexibility remain negligible under the
+shared-threshold data-generating processes considered here.**
+
+## Study 2 · How well are latent attitudes recovered when waves are missing? {#study-2}
+
+To approximate missingness patterns encountered in the empirical panel data, we use observed
+wave-level missingness patterns as templates. For each setting, a binary response-availability
+vector of each participant in the original panel is applied to a complete replicate dataset
+generated from the ground-truth parameters, sampling patterns with replacement. We generate 100
+masked replicate datasets per setting and refit the GP-GRM to each.
+
+Each masked cell is classified along two dimensions:
+
+- its **missingness category**: *leading* if it lies before the participant's first observed wave,
+  *interior* if it lies between two observed waves, and *terminal* if it lies after the last
+  observed wave;
+- its **gap span**: the time in years between the last observed wave before and the first observed
+  wave after the missing episode, rounded to whole years. For leading gaps, the span is measured from
+  the first panel wave to the first observed wave; for terminal gaps, from the last observed wave to
+  the final panel wave.
+
+Recovery is evaluated by the RMSE and correlation between posterior medians of $\theta_{it}$ at masked
+occasions and their ground-truth values $\theta^{*}_{it}$, together with the mean width of the 95%
+credible intervals. As a baseline, the same metrics are computed for the unmasked replicate over all
+occasions. Across 100 complete replicates in the Energy transition setting, the baseline RMSE varied
+only negligibly (0.327–0.345).
+
+The [GP-as-imputation widget](model.qmd#missing-waves-the-gp-fills-the-gaps) on the model page
+shows the mechanism for a single simulated person.
+
+:::: {.widget}
+
+```{ojs}
+viewof s2setting = Inputs.radio(new Map(settingKeys.map((k) => [settingLabels[k], k])),
+  {value: "energytransition", label: "Setting"})
+viewof s2metric = Inputs.radio(
+  new Map([["RMSE", "rmse"], ["Correlation", "cor"], ["Mean 95% CI width", "mean_ci95_width"]]),
+  {value: "rmse", label: "Metric"}
+)
+```
+
+```{ojs}
+categories = ["interior", "leading", "terminal"]
+catColor = ({interior: pal.series[0], leading: pal.series[1], terminal: pal.series[2]})
+catOffset = ({interior: -0.22, leading: 0, terminal: 0.22})
+donorOpacity = ({"< 10": 0.3, "10-200": 0.65, "> 200": 1})
+metricLabel = ({rmse: "RMSE", cor: "Correlation", mean_ci95_width: "Mean 95% CI width"})
+
+s2all = sim.missingness.filter((d) => d.dataset === s2setting && d.metric === s2metric)
+s2rows = s2all.filter((d) => d.category !== "baseline").map((d) => ({...d, xo: d.gap_span + catOffset[d.category]}))
+s2base = s2all.filter((d) => d.category === "baseline")
+s2max = Math.max(...s2rows.map((d) => d.gap_span))
+
+html`<div class="legend-row">
+  ${categories.map((c) => html`<span><span class="key dot" style="background:${catColor[c]}"></span>${c}</span>`)}
+  <span><span class="key dashed" style="color:${pal.muted}"></span>unmasked baseline</span>
+  <span>opacity: number of donor patterns (&lt; 10 · 10–200 · &gt; 200)</span>
+</div>`
+```
+
+```{ojs}
+Plot.plot({
+  width: Math.min(width, 860),
+  height: 340,
+  marginLeft: 55,
+  style: plotStyle,
+  x: {domain: [0.5, s2max + 0.5], ticks: Array.from({length: s2max}, (_, i) => i + 1), tickFormat: "d",
+      label: "Gap span (years) →"},
+  y: {label: `↑ ${metricLabel[s2metric]}`, grid: true, zero: s2metric !== "cor"},
+  color: {domain: categories, range: categories.map((c) => catColor[c])},
+  marks: [
+    Plot.ruleY(s2base, {y: "estimate", stroke: pal.muted, strokeDasharray: "5,4", strokeWidth: 1.5}),
+    Plot.ruleX(s2rows, {x: "xo", y1: "ci_lower", y2: "ci_upper", stroke: "category",
+      strokeOpacity: (d) => donorOpacity[d.donor_bin] ?? 1, strokeWidth: 1.5}),
+    Plot.dot(s2rows, {x: "xo", y: "estimate", fill: "category", r: 4.5,
+      fillOpacity: (d) => donorOpacity[d.donor_bin] ?? 1, stroke: pal.surface, strokeWidth: 1.5}),
+    Plot.tip(s2rows, Plot.pointer({x: "xo", y: "estimate",
+      title: (d) => `${d.category}, gap span ${d.gap_span} ${d.gap_span === 1 ? "year" : "years"}\n${metricLabel[s2metric]} = ${d.estimate.toFixed(3)}\n95% bootstrap CI ${d.ci_lower.toFixed(3)} to ${d.ci_upper.toFixed(3)}\n${d.n.toLocaleString("en")} masked cells, ${d.n_distinct_donors} donor patterns`}))
+  ]
+})
+```
+
+::: {.callout-tip collapse="true" appearance="minimal"}
+## Table view
+
+```{ojs}
+Inputs.table([...s2base, ...s2rows].map((d) => ({
+  Category: d.category, "Gap span (years)": d.gap_span,
+  [metricLabel[s2metric]]: +d.estimate.toFixed(3),
+  "CI lower": +d.ci_lower.toFixed(3), "CI upper": +d.ci_upper.toFixed(3),
+  "Masked cells": d.n, "Donor patterns": d.n_distinct_donors
+})), {layout: "auto"})
+```
+:::
+
+::::
+
+Across all three settings, RMSE generally increases with the length of the missing episode.
+Recovery is consistently better for interior gaps than for leading and terminal gaps, reflecting the
+greater information available when an unobserved latent state is surrounded by observed measurement
+occasions. Leading and terminal missingness require inference beyond the observed portion of an
+individual's trajectory and consequently show larger recovery errors. Differences between leading and
+terminal missingness are smaller and less consistent. Leading missingness is comparatively rare in the
+empirical missingness patterns, resulting in fewer contributing observations and greater uncertainty
+for these conditions. Correlation and mean credible-interval width show corresponding patterns.
+
+**Recovery of latent attitudes under missingness thus depends on both the duration and the temporal
+location of missing episodes, with interior gaps yielding more accurate estimates than gaps at the
+boundaries of observed trajectories.**
+
+## Study 3 · How many panel waves are needed? {#study-3}
+
+For each setting, we take 10 complete replicate datasets and truncate each of them to its first
+$2, \dots, T$ waves. We refit the GP-GRM to every truncated replicate and compute, for each panel
+length, the RMSE and the correlation between posterior medians and the reference values
+$\theta^{*}_{it}$ and $\ell^{*}_i$, as well as the mean width of the 95% credible intervals. All metrics
+are averaged over persons and over the 10 replicate datasets. Bands show standard deviations across
+replicates.
+
+:::: {.widget}
+
+```{ojs}
+viewof s3metric = Inputs.radio(
+  new Map([["RMSE", "rmse"], ["Correlation", "cor"], ["Mean 95% CI width", "mean_ci95_width"]]),
+  {value: "cor", label: "Metric"}
+)
+```
+
+```{ojs}
+function truncPlot(parameter, title) {
+  const rows = sim.truncation
+    .filter((d) => d.parameter === parameter && d.metric === s3metric)
+    .map((d) => ({...d, setting: settingLabels[d.dataset], lo: d.mean - d.sd, hi: d.mean + d.sd}));
+  // End-of-line labels, spread vertically so converging lines keep readable labels
+  const ys = rows.flatMap((d) => [d.lo, d.hi]);
+  const gap = 0.08 * (Math.max(...ys) - Math.min(...ys));
+  const last = settingKeys
+    .map((k) => rows.filter((d) => d.dataset === k).reduce((a, b) => (b.panel_length > a.panel_length ? b : a)))
+    .map((d) => ({...d, ylab: d.mean}))
+    .sort((a, b) => b.ylab - a.ylab);
+  for (let i = 1; i < last.length; i++) last[i].ylab = Math.min(last[i].ylab, last[i - 1].ylab - gap);
+  return Plot.plot({
+    width: Math.min(width, 860) / (width > 640 ? 2 : 1) - 10,
+    height: 280,
+    marginLeft: 50,
+    marginRight: 95,
+    style: plotStyle,
+    subtitle: title,
+    x: {label: "Panel length (waves) →", tickFormat: "d", ticks: 6},
+    y: {label: `↑ ${metricLabel[s3metric]}`, grid: true, zero: s3metric !== "cor"},
+    color: {domain: settingKeys.map((k) => settingLabels[k]), range: pal.series},
+    marks: [
+      Plot.areaY(rows, {x: "panel_length", y1: "lo", y2: "hi", fill: "setting", fillOpacity: 0.15}),
+      Plot.line(rows, {x: "panel_length", y: "mean", stroke: "setting", strokeWidth: 2}),
+      Plot.dot(rows, {x: "panel_length", y: "mean", fill: "setting", r: 3}),
+      Plot.text(last, {x: "panel_length", y: "ylab", text: (d) => settingLabels[d.dataset], dx: 8,
+        textAnchor: "start", fill: pal.text}),
+      Plot.tip(rows, Plot.pointer({x: "panel_length", y: "mean",
+        title: (d) => `${d.setting}, ${d.panel_length} waves\n${metricLabel[s3metric]} = ${d.mean.toFixed(3)} (SD ${d.sd.toFixed(3)})`}))
+    ]
+  });
+}
+```
+
+::: {.columns}
+::: {.column width="50%"}
+```{ojs}
+truncPlot("theta", "Latent traits θ")
+```
+:::
+::: {.column width="50%"}
+```{ojs}
+truncPlot("ell", "Length scales ℓ")
+```
+:::
+:::
+
+::: {.callout-tip collapse="true" appearance="minimal"}
+## Table view
+
+```{ojs}
+Inputs.table(sim.truncation.filter((d) => d.metric === s3metric).map((d) => ({
+  Setting: settingLabels[d.dataset], Parameter: d.parameter === "theta" ? "θ" : "ℓ",
+  "Panel length": d.panel_length, Mean: +d.mean.toFixed(3), SD: +d.sd.toFixed(3)
+})), {layout: "auto"})
+```
+:::
+
+::::
+
+Recovery of the latent traits $\theta_{it}$ depends only weakly on panel length. In the Energy
+transition and Institutions settings, RMSE is already low with few waves and decreases only gradually
+as waves are added. In the Refugees setting, RMSE starts higher and benefits most from the first few
+additional waves before levelling off at a level similar to the Institutions setting. Correlations with
+the ground-truth values remain close to one in all three settings, and mean credible-interval width
+changes little.
+
+Recovery of the length scales $\ell_i$ is more sensitive to the amount of longitudinal information: as
+waves are added, RMSE decreases and correlations with the reference values increase. **Estimating
+individual temporal dependence thus benefits more from repeated observations than estimating latent
+traits at individual measurement occasions.** Mean credible-interval width for $\ell_i$ remains stable
+in the Refugees setting and decreases moderately in the Energy transition and Institutions settings.
+Additional waves therefore improve the posterior medians of $\ell_i$ but do not markedly narrow their
+posterior intervals within the panel lengths considered here.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Limitations of the simulation design
+
+Because the reference trajectories $\boldsymbol{\Theta}^*$ are posterior medians from empirical model
+fits, they may be smoother than typical draws from the GP prior and easier to recover, potentially
+leading to optimistic recovery results for short panels. Furthermore, the length scales in Study 3 are
+not known data-generating parameters: the study evaluates agreement with estimates from the
+complete-case subsample rather than recovery of true length-scale values. Simulations with
+trajectories generated from known GP parameters would provide a useful complement, at the cost of
+moving further away from empirically calibrated settings.
+:::
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

@@ -1,0 +1,35 @@
+test_that("simulate_gp_grm returns data and truth of the right size", {
+  sim <- simulate_gp_grm(n_persons = 8, n_items = 3, n_categories = 4, seed = 2)
+  expect_equal(nrow(sim$data), 8 * 3 * 8)
+  expect_true(all(sim$data$response %in% c(1:4, NA)))
+  expect_equal(dim(sim$truth$tau), c(3, 3))
+  expect_equal(prod(sim$truth$alpha), 1)
+})
+
+test_that("the GP conditional reproduces theta at the occasions and is smooth in between", {
+  set.seed(3)
+  times_obs <- c(0, 0.8, 2, 3.1)
+  theta_obs <- c(0.5, 0.2, -0.4, 0.1)
+  at_obs <- gpgrm:::gp_conditional_draw(theta_obs, times_obs, times_obs, ell = 2)
+  expect_equal(at_obs, theta_obs, tolerance = 0.02)
+  # far beyond the data, the conditional reverts to the prior mean 0
+  far <- replicate(2000, gpgrm:::gp_conditional_draw(theta_obs, times_obs, 30, ell = 1))
+  expect_equal(mean(far), 0, tolerance = 0.1)
+  expect_equal(stats::sd(far), 1, tolerance = 0.1)
+})
+
+test_that("a small fit runs end to end", {
+  skip_on_cran()
+  skip_if_not(stanli::stanli_available(), "stanli runtime not installed")
+  sim <- simulate_gp_grm(n_persons = 10, n_items = 3, seed = 4)
+  fit <- fit_gp_grm(gpgrm_data(sim$data, n_categories = 5), chains = 2, warmup = 150, samples = 150, refresh = 0)
+  expect_s3_class(fit, "gpgrm_fit")
+  convergence <- suppressMessages(check_fit(fit))
+  expect_setequal(convergence$group, c("alpha", "tau", "theta", "ell"))
+  expect_equal(nrow(suppressWarnings(item_parameters(fit))), 3 * 5)
+  expect_equal(nrow(latent_scores(fit)), 10 * 8)
+  expect_equal(nrow(length_scales(fit)), 10)
+  trajectories <- interpolate_trajectories(fit, persons = 1:2, ndraws = 50, step = 0.5)
+  expect_true(all(trajectories$lower <= trajectories$upper))
+  expect_s3_class(plot_trajectories(trajectories), "ggplot")
+})

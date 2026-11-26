@@ -1,0 +1,43 @@
+Package: gpgrm
+Title: Gaussian Process Graded Response Model for Ordinal Panel Data
+Version: 0.1.0
+Authors@R: 
+    person("Clemens", "Baldzuhn", email = "clemens.baldzuhn@gesis.org", role = c("aut", "cre"))
+Description: Fits the Gaussian process graded response model (GP-GRM), a Bayesian
+    longitudinal item response theory (IRT) model for ordinal survey items that are
+    measured repeatedly over time. Each respondent's latent trait is a Gaussian process
+    in continuous time, and every item has its own discrimination and its own
+    response thresholds (graded response model). The model is fitted with the
+    'stanli' Stan interpreter. The package prepares long-format panel data, fits the
+    model, checks convergence, summarises item parameters, latent scores and
+    person-specific length scales, and interpolates individual trajectories between and
+    beyond the survey waves, including skipped waves.
+License: MIT + file LICENSE
+URL: https://github.com/baldzuhnc/GP_GRM, https://baldzuhnc.github.io/GP_GRM/
+BugReports: https://github.com/baldzuhnc/GP_GRM/issues
+Depends: 
+    R (>= 4.1)
+Imports: 
+    dplyr,
+    ggplot2,
+    posterior,
+    purrr,
+    rlang,
+    stanli,
+    stats,
+    stringr,
+    tibble,
+    tidyr
+Suggests: 
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+Additional_repositories: https://seantalts.r-universe.dev
+Remotes: 
+    seantalts/stanli/r
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0

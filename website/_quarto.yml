@@ -1,0 +1,53 @@
+project:
+  type: website
+  output-dir: _site
+  resources:
+    - js/*.js
+    - assets/*.json
+    - assets/*.png
+    - robots.txt
+
+website:
+  title: "GP-GRM"
+  description: "GP-GRM: the Gaussian Process Graded Response Model, a Bayesian longitudinal IRT model for ordinal panel data, with the R package gpgrm"
+  site-url: "https://baldzuhnc.github.io/GP_GRM/"
+  repo-url: "https://github.com/baldzuhnc/GP_GRM"
+  image: assets/gp_grm_overview.png
+  open-graph: true
+  twitter-card: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: get-started.qmd
+        text: Get started
+      - href: model.qmd
+        text: The model
+      - href: simulation.qmd
+        text: Simulation studies
+    right:
+      - icon: github
+        href: "https://github.com/baldzuhnc/GP_GRM"
+        aria-label: "R package gpgrm on GitHub"
+  page-footer:
+    center: >-
+      Baldzuhn, Mangold & Klein · R package [gpgrm](https://github.com/baldzuhnc/GP_GRM) (MIT) ·
+      Text and figures [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+format:
+  html:
+    theme:
+      light: [cosmo, styles.scss]
+      dark: [darkly, styles.scss]
+    toc: true
+    toc-depth: 2
+    page-layout: article
+    html-math-method: katex
+    citation-location: document
+    link-citations: true
+
+bibliography: references.bib
+csl: apa.csl
+
+execute:
+  echo: false

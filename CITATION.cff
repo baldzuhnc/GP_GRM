@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use gpgrm, please cite the paper."
+title: "gpgrm: Gaussian Process Graded Response Model for Ordinal Panel Data"
+type: software
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/baldzuhnc/GP_GRM"
+url: "https://baldzuhnc.github.io/GP_GRM/"
+keywords:
+  - item response theory
+  - graded response model
+  - Gaussian process
+  - longitudinal IRT
+  - panel data
+  - Stan
+  - R
+authors:
+  - family-names: Baldzuhn
+    given-names: Clemens
+    affiliation: "GESIS – Leibniz Institute for the Social Sciences"
+preferred-citation:
+  type: article
+  title: "The Gaussian Process–Graded Response Model for Continuous Estimation of Attitudinal Dynamics with Item-Specific Thresholds"
+  status: preprint
+  year: 2026
+  # TODO arXiv: replace XXXX.XXXXX
+  repository: "arXiv"
+  url: "https://arxiv.org/abs/XXXX.XXXXX"
+  authors:
+    - family-names: Baldzuhn
+      given-names: Clemens
+      affiliation: "GESIS – Leibniz Institute for the Social Sciences"
+    - family-names: Mangold
+      given-names: Frank
+      affiliation: "GESIS – Leibniz Institute for the Social Sciences"
+    - family-names: Klein
+      given-names: Nadja
+      affiliation: "Karlsruhe Institute of Technology"

@@ -1,0 +1,136 @@
+/*-- scss:rules --*/
+
+// Widget panels: a quiet frame around each interactive figure
+.widget {
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-radius: 8px;
+  padding: 1rem 1rem 0.5rem;
+  margin: 1.25rem 0 1.75rem;
+}
+
+.widget .readout {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  opacity: 0.85;
+  margin: 0.25rem 0 0.75rem;
+}
+
+// Manual legends for the GP widgets (key swatch + text in text colour)
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.85rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.legend-row .key {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  vertical-align: middle;
+  margin-right: 0.35rem;
+  border-top: 2px solid currentColor;
+}
+.legend-row .key.dashed { border-top-style: dashed; }
+.legend-row .key.band { height: 10px; border: none; opacity: 0.3; }
+.legend-row .key.dot { width: 9px; height: 9px; border: none; border-radius: 50%; }
+.legend-row .key.ring { width: 9px; height: 9px; border: 2px solid; border-radius: 50%; background: transparent; }
+
+// Key-finding cards on the home page
+.findings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.findings .card-finding {
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.findings .card-finding h3 {
+  font-size: 1.05rem;
+  margin-top: 0;
+}
+
+.status-note {
+  border-left: 3px solid #eb6834;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+// Observable Inputs: keep labels readable in both themes
+form.oi-3a86ea, .oi-3a86ea-toggle { --label-width: 210px; }
+@media (max-width: 600px) {
+  form.oi-3a86ea, .oi-3a86ea-toggle { --label-width: 100%; }
+}
+
+// Observable Inputs buttons: Bootstrap's dark-on-dark default in the light theme
+.widget form button {
+  background: #2a78d6;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.35rem 0.9rem;
+}
+body.quarto-dark .widget form button { background: #3987e5; }
+
+// Plot tooltips follow the theme (Plot reads --plot-background)
+body { --plot-background: #ffffff; }
+body.quarto-dark { --plot-background: #222222; }
+
+// Long display equations scroll instead of widening the page on phones
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.25rem;
+}
+
+// KaTeX's hidden MathML copy is absolutely positioned: keep it inside the scroll box
+.katex-display { position: relative; }
+
+// Long DOIs / URLs in the reference list wrap on phones
+.csl-entry { overflow-wrap: anywhere; }
+
+// Wide Markdown tables scroll horizontally on phones instead of widening the page
+@media (max-width: 600px) {
+  main table:not(.observablehq table) {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+// Static figures: white PNGs get a quiet frame (and keep their white ground in dark mode)
+.quarto-figure img {
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+// "What the GP-GRM lets you do" cards on the home page (same look as the findings cards)
+.capabilities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+.capabilities .card-capability {
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  border-left: 3px solid #2a78d6;
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+}
+.capabilities .card-capability h4 {
+  font-size: 1rem;
+  margin-top: 0;
+}
+.figure-caption {
+  font-size: 0.9rem;
+  opacity: 0.85;
+  margin: 0.25rem 0 1.25rem;
+}
+@media (max-width: 600px) {
+  .capabilities { grid-template-columns: 1fr; }
+}

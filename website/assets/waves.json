@@ -1,0 +1,261 @@
+[
+  {
+    "dataset": "energytransition",
+    "date": "2014-06-01",
+    "t": 1,
+    "time_continuous": 0,
+    "year_decimal": 2014.417
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2015-06-01",
+    "t": 2,
+    "time_continuous": 1,
+    "year_decimal": 2015.417
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2016-06-01",
+    "t": 3,
+    "time_continuous": 2,
+    "year_decimal": 2016.417
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2017-06-01",
+    "t": 4,
+    "time_continuous": 3,
+    "year_decimal": 2017.417
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2018-06-01",
+    "t": 5,
+    "time_continuous": 4,
+    "year_decimal": 2018.417
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2019-06-01",
+    "t": 6,
+    "time_continuous": 5,
+    "year_decimal": 2019.417
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2020-07-01",
+    "t": 7,
+    "time_continuous": 6.08,
+    "year_decimal": 2020.5
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2021-05-01",
+    "t": 8,
+    "time_continuous": 6.92,
+    "year_decimal": 2021.333
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2022-05-01",
+    "t": 9,
+    "time_continuous": 7.92,
+    "year_decimal": 2022.333
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2023-05-01",
+    "t": 10,
+    "time_continuous": 8.91,
+    "year_decimal": 2023.333
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2024-05-01",
+    "t": 11,
+    "time_continuous": 9.92,
+    "year_decimal": 2024.333
+  },
+  {
+    "dataset": "energytransition",
+    "date": "2025-05-01",
+    "t": 12,
+    "time_continuous": 10.92,
+    "year_decimal": 2025.333
+  },
+  {
+    "dataset": "refugee",
+    "date": "2017-02-01",
+    "t": 1,
+    "time_continuous": 0,
+    "year_decimal": 2017.083
+  },
+  {
+    "dataset": "refugee",
+    "date": "2017-06-01",
+    "t": 2,
+    "time_continuous": 0.33,
+    "year_decimal": 2017.417
+  },
+  {
+    "dataset": "refugee",
+    "date": "2017-12-01",
+    "t": 3,
+    "time_continuous": 0.83,
+    "year_decimal": 2017.917
+  },
+  {
+    "dataset": "refugee",
+    "date": "2018-04-01",
+    "t": 4,
+    "time_continuous": 1.16,
+    "year_decimal": 2018.25
+  },
+  {
+    "dataset": "refugee",
+    "date": "2018-12-01",
+    "t": 5,
+    "time_continuous": 1.83,
+    "year_decimal": 2018.917
+  },
+  {
+    "dataset": "refugee",
+    "date": "2019-06-01",
+    "t": 6,
+    "time_continuous": 2.33,
+    "year_decimal": 2019.417
+  },
+  {
+    "dataset": "refugee",
+    "date": "2020-07-01",
+    "t": 7,
+    "time_continuous": 3.41,
+    "year_decimal": 2020.5
+  },
+  {
+    "dataset": "refugee",
+    "date": "2021-08-01",
+    "t": 8,
+    "time_continuous": 4.5,
+    "year_decimal": 2021.583
+  },
+  {
+    "dataset": "refugee",
+    "date": "2022-05-01",
+    "t": 9,
+    "time_continuous": 5.24,
+    "year_decimal": 2022.333
+  },
+  {
+    "dataset": "refugee",
+    "date": "2022-08-01",
+    "t": 10,
+    "time_continuous": 5.49,
+    "year_decimal": 2022.583
+  },
+  {
+    "dataset": "refugee",
+    "date": "2023-08-01",
+    "t": 11,
+    "time_continuous": 6.49,
+    "year_decimal": 2023.583
+  },
+  {
+    "dataset": "refugee",
+    "date": "2024-08-01",
+    "t": 12,
+    "time_continuous": 7.5,
+    "year_decimal": 2024.583
+  },
+  {
+    "dataset": "refugee",
+    "date": "2025-08-01",
+    "t": 13,
+    "time_continuous": 8.5,
+    "year_decimal": 2025.583
+  },
+  {
+    "dataset": "trust",
+    "date": "2014-04-01",
+    "t": 1,
+    "time_continuous": 0,
+    "year_decimal": 2014.25
+  },
+  {
+    "dataset": "trust",
+    "date": "2015-04-01",
+    "t": 2,
+    "time_continuous": 1,
+    "year_decimal": 2015.25
+  },
+  {
+    "dataset": "trust",
+    "date": "2016-04-01",
+    "t": 3,
+    "time_continuous": 2,
+    "year_decimal": 2016.25
+  },
+  {
+    "dataset": "trust",
+    "date": "2017-04-01",
+    "t": 4,
+    "time_continuous": 3,
+    "year_decimal": 2017.25
+  },
+  {
+    "dataset": "trust",
+    "date": "2018-04-01",
+    "t": 5,
+    "time_continuous": 4,
+    "year_decimal": 2018.25
+  },
+  {
+    "dataset": "trust",
+    "date": "2019-04-01",
+    "t": 6,
+    "time_continuous": 5,
+    "year_decimal": 2019.25
+  },
+  {
+    "dataset": "trust",
+    "date": "2020-05-01",
+    "t": 7,
+    "time_continuous": 6.08,
+    "year_decimal": 2020.333
+  },
+  {
+    "dataset": "trust",
+    "date": "2021-02-01",
+    "t": 8,
+    "time_continuous": 6.84,
+    "year_decimal": 2021.083
+  },
+  {
+    "dataset": "trust",
+    "date": "2022-02-01",
+    "t": 9,
+    "time_continuous": 7.84,
+    "year_decimal": 2022.083
+  },
+  {
+    "dataset": "trust",
+    "date": "2023-02-01",
+    "t": 10,
+    "time_continuous": 8.84,
+    "year_decimal": 2023.083
+  },
+  {
+    "dataset": "trust",
+    "date": "2024-02-01",
+    "t": 11,
+    "time_continuous": 9.84,
+    "year_decimal": 2024.083
+  },
+  {
+    "dataset": "trust",
+    "date": "2025-02-01",
+    "t": 12,
+    "time_continuous": 10.84,
+    "year_decimal": 2025.083
+  }
+]

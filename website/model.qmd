@@ -1,0 +1,406 @@
+---
+title: "The GP-GRM model"
+subtitle: "Item-specific thresholds and Gaussian-process trajectories, one piece at a time"
+description: "How the Gaussian Process Graded Response Model works: item-specific thresholds of the graded response model, the Gaussian-process prior and its length scale, and how missing panel waves are bridged. Interactive widgets, no data needed."
+---
+
+{{< include _setup.qmd >}}
+
+```{ojs}
+//| output: false
+import {grmProbs, thresholdPositions, range, gpPriorDraws, gpPosterior, invGammaTruncated, rng} from "./js/gp.js"
+
+waves = FileAttachment("assets/waves.json").json()
+```
+
+The Gaussian Process – Graded Response Model (GP-GRM) has two parts. A **measurement model**, the
+graded response model [@samejimaGeneralGradedResponse], links a respondent's latent attitude
+$\theta_{it}$ to their ordinal answers. A **Gaussian process** [@rasmussenGaussianProcessesMachine]
+describes how $\theta_{it}$ evolves in continuous time. The three widgets below take them one at a time. Everything is computed
+in your browser from the model equations. No data are involved.
+
+## 1 · Thresholds: shift, stretch and configuration
+
+Each item $j$ cuts the latent scale into response categories at thresholds
+$b_{j,1} < \dots < b_{j,C-1}$. The probability of answering category $c$ is
+
+$$
+P(Y_{ijt} = c) = F\!\big(\alpha_j(b_{j,c} - \theta_{it})\big) - F\!\big(\alpha_j(b_{j,c-1} - \theta_{it})\big),
+\qquad F = \operatorname{logit}^{-1}.
+$$
+
+Items can differ in three ways: **location** (a shift: where the thresholds sit), **discrimination**
+(a stretch: how widely they spread, lower discrimination meaning a wider spread) and **configuration**
+(the relative spacing of adjacent thresholds, and thus the relative width of the response
+categories). Existing GP-IRT models use a shared-threshold specification. In the model of
+@mcbrideHierarchicalGaussianProcess, which we call the **Gaussian Process Rating Scale Model
+(GP-RSM)** after the rating scale model [@andrichRatingFormulationOrdered; @murakiFittingPolytomousItem],
+items share a common set of category thresholds while differing in location and discrimination:
+$b_{j,c} = \delta_j + \tau_c / \alpha_j$. Every item thus inherits one common configuration. The
+**GP-GRM** gives every item its own threshold vector, $b_{j,c} = \tau_{c,j} / \alpha_j$, so the
+configuration can differ across items.
+
+:::: {.widget}
+
+```{ojs}
+configs = ({
+  "Evenly spaced": [-2.4, -0.8, 0.8, 2.4],
+  "Compressed middle": [-2.6, -0.4, 0.4, 2.6],
+  "Wide middle": [-2.6, -1.8, 1.8, 2.6],
+  "Fine lower categories": [-2.15, -1.15, -0.15, 3.45]
+})
+
+viewof rsm = Inputs.toggle({label: "Shared configuration (GP-RSM)", value: false})
+```
+
+::: {.columns}
+::: {.column width="48%"}
+**Item A**
+
+```{ojs}
+viewof itemA = Inputs.form({
+  shift: Inputs.range([-1.5, 1.5], {step: 0.1, value: -0.6, label: "Shift"}),
+  alpha: Inputs.range([0.5, 2.5], {step: 0.05, value: 1, label: "Stretch (α)"}),
+  config: Inputs.select(Object.keys(configs), {value: "Evenly spaced", label: "Configuration"})
+})
+```
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+**Item B**
+
+```{ojs}
+viewof itemB = Inputs.form({
+  shift: Inputs.range([-1.5, 1.5], {step: 0.1, value: 0.6, label: "Shift"}),
+  alpha: Inputs.range([0.5, 2.5], {step: 0.05, value: 1.6, label: "Stretch (α)"}),
+  config: Inputs.select(Object.keys(configs), {value: "Compressed middle", label: "Configuration"})
+})
+```
+:::
+:::
+
+```{ojs}
+configB = rsm ? itemA.config : itemB.config
+bA = thresholdPositions(itemA.shift, itemA.alpha, configs[itemA.config])
+bB = thresholdPositions(itemB.shift, itemB.alpha, configs[configB])
+
+rsm
+  ? html`<div class="readout"><strong>GP-RSM:</strong> item B's configuration is locked to item A's
+      (<em>${itemA.config.toLowerCase()}</em>). Its own configuration setting is ignored. Shift and stretch still differ.</div>`
+  : html`<div class="readout"><strong>GP-GRM:</strong> each item keeps its own configuration.</div>`
+```
+
+```{ojs}
+function curvePlot(b, alpha) {
+  const rows = range(-4, 4, 0.05).flatMap((theta) =>
+    grmProbs(theta, alpha, b).map((p, c) => ({theta, p, category: c + 1}))
+  );
+  return Plot.plot({
+    width: 360,
+    height: 230,
+    marginLeft: 40,
+    style: {background: "transparent", color: pal.text},
+    x: {domain: [-4, 4], label: "Latent trait θ →"},
+    y: {domain: [0, 1], label: "↑ P(Y = c)", grid: true},
+    color: {domain: [1, 2, 3, 4, 5], range: pal.cat, legend: true, label: "Response category"},
+    marks: [
+      Plot.ruleX(b, {stroke: pal.muted, strokeDasharray: "3,3", strokeOpacity: 0.6}),
+      Plot.ruleY([0], {stroke: pal.muted}),
+      Plot.line(rows, {x: "theta", y: "p", stroke: "category", strokeWidth: 2}),
+      Plot.tip(rows, Plot.pointer({
+        x: "theta", y: "p",
+        title: (d) => `Category ${d.category}\nθ = ${d.theta.toFixed(2)}\nP = ${d.p.toFixed(2)}`
+      }))
+    ]
+  });
+}
+```
+
+::: {.columns}
+::: {.column width="48%"}
+```{ojs}
+curvePlot(bA, itemA.alpha)
+```
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+```{ojs}
+curvePlot(bB, itemB.alpha)
+```
+:::
+:::
+
+**Both items on the common latent scale** (as in the paper's figure of item-specific threshold structures)
+
+```{ojs}
+strip = [
+  ...bA.map((b, c) => ({item: "Item A", b, transition: `${c + 1}|${c + 2}`})),
+  ...bB.map((b, c) => ({item: "Item B", b, transition: `${c + 1}|${c + 2}`}))
+]
+
+Plot.plot({
+  width: Math.min(width, 860),
+  height: 140,
+  marginLeft: 60,
+  style: {background: "transparent", color: pal.text},
+  x: {domain: [-4.5, 4.5], label: "Threshold position on the latent scale →", grid: true},
+  y: {domain: ["Item A", "Item B"], label: null},
+  color: {domain: ["1|2", "2|3", "3|4", "4|5"], range: pal.trans, legend: true, label: "Transition"},
+  marks: [
+    Plot.line(strip, {x: "b", y: "item", z: "item", stroke: pal.muted, strokeWidth: 2}),
+    Plot.dot(strip, {
+      x: "b", y: "item", fill: "transition", r: 6, stroke: pal.surface, strokeWidth: 2,
+      tip: true, title: (d) => `${d.item}, transition ${d.transition}\nb = ${d.b.toFixed(2)}`
+    })
+  ]
+})
+```
+
+```{ojs}
+relGaps = (b) => {
+  const gaps = b.slice(1).map((x, i) => x - b[i]);
+  const total = gaps.reduce((s, g) => s + g, 0);
+  return gaps.map((g) => Math.round((100 * g) / total)).join(" · ");
+}
+
+html`<div class="readout">Configuration as relative gap widths (% of the threshold span):
+  item A <strong>${relGaps(bA)}</strong>, item B <strong>${relGaps(bB)}</strong>.
+  Shift and stretch never change these numbers, only the configuration does.</div>`
+```
+
+::::
+
+**Try:** give both items different configurations, then switch on the GP-RSM. Item B snaps to item A's
+relative spacing. This is the measurement assumption the GP-GRM relaxes. In real attitude scales,
+items often differ in configuration, for example when one item's middle category is hardly ever
+used; `item_parameters()` in the [R package](get-started.qmd#item-parameters) reports each item's
+thresholds, so you can see how much they differ in your data.
+
+## 2 · The Gaussian-process prior: what the length scale means
+
+Each respondent's trajectory gets a Gaussian-process prior with mean 0, variance 1 and an
+exponentiated-quadratic kernel
+
+$$
+\operatorname{Cov}\big(\theta_i(t), \theta_i(t')\big) = \exp\!\left(-\frac{(t - t')^2}{2\ell_i^2}\right).
+$$
+
+The individual-specific **length scale** $\ell_i$ (in years) governs how quickly temporal dependence
+decays with distance. Smaller values allow latent traits to vary more strongly over short time
+intervals, larger values imply smoother trajectories. The exponentiated quadratic kernel assumes that
+attitudes change smoothly over time, with the length scale governing how quickly they can change; for
+trajectories that respond to exogenous shocks, rougher kernels such as the Matérn class may be
+preferable. The marginal GP variance is fixed to one, which sets the scale of the latent process
+relative to the item discriminations.
+
+Because the trajectory is defined in continuous time, waves need not be equally spaced: the vertical
+lines mark the real, irregularly spaced wave dates of the GESIS Panel.pop scales. The panel only ever
+sees the trajectory at those dates, but the model describes it at every point in between.
+
+:::: {.widget}
+
+```{ojs}
+viewof ell = Inputs.range([0.5, 12], {value: 3, step: 0.1, label: "Length scale ℓ (years)"})
+viewof wavesScale = Inputs.radio(["Energy transition", "Institutions", "Refugees"],
+  {value: "Energy transition", label: "Wave dates"})
+viewof redraw = Inputs.button("Draw new trajectories")
+```
+
+```{ojs}
+scaleKey = ({"Energy transition": "energytransition", "Institutions": "trust", "Refugees": "refugee"})
+w = waves.filter((d) => d.dataset === scaleKey[wavesScale])
+start = w[0].year_decimal
+grid = range(0, Math.ceil((w.at(-1).year_decimal - start) * 10) / 10, 0.1)
+draws = gpPriorDraws(grid, ell, 5, 17 + redraw, 1e-5)
+
+priorRows = draws.flatMap((d, k) => d.map((v, i) => ({year: start + grid[i], theta: v, draw: k})))
+waveDots = w.map((d) => {
+  const i = Math.round((d.year_decimal - start) / 0.1);
+  return {year: d.year_decimal, theta: draws[0][Math.min(i, grid.length - 1)]};
+})
+
+html`<div class="legend-row">
+  <span><span class="key" style="color:${pal.blue}"></span>one prior draw (dots: its values at the waves)</span>
+  <span><span class="key" style="color:${pal.muted};opacity:.5"></span>four further prior draws</span>
+  <span><span class="key" style="color:${pal.muted};opacity:.35;width:2px;height:12px;border:none;background:${pal.muted}"></span>wave dates</span>
+</div>`
+```
+
+```{ojs}
+Plot.plot({
+  width: Math.min(width, 860),
+  height: 300,
+  marginLeft: 45,
+  style: {background: "transparent", color: pal.text},
+  x: {label: "Year →", tickFormat: "d"},
+  y: {domain: [-3.3, 3.3], label: "↑ Latent trait θ", grid: true},
+  marks: [
+    Plot.ruleX(w, {x: "year_decimal", stroke: pal.muted, strokeOpacity: 0.3}),
+    Plot.ruleY([0], {stroke: pal.muted, strokeOpacity: 0.5}),
+    Plot.line(priorRows.filter((d) => d.draw > 0), {x: "year", y: "theta", z: "draw", stroke: pal.muted, strokeOpacity: 0.45, strokeWidth: 1.5}),
+    Plot.line(priorRows.filter((d) => d.draw === 0), {x: "year", y: "theta", stroke: pal.blue, strokeWidth: 2.5}),
+    Plot.dot(waveDots, {x: "year", y: "theta", fill: pal.blue, r: 4.5, stroke: pal.surface, strokeWidth: 2}),
+    Plot.tip(waveDots, Plot.pointerX({x: "year", y: "theta",
+      title: (d) => `Wave ${d.year.toFixed(1)}\nθ = ${d.theta.toFixed(2)}`}))
+  ]
+})
+```
+
+```{ojs}
+span = w.at(-1).year_decimal - start
+html`<div class="readout">Correlation of θ between two waves one year apart:
+  <strong>${Math.exp(-1 / (2 * ell * ell)).toFixed(2)}</strong>. Between the first and the last wave
+  (${span.toFixed(1)} years apart): <strong>${Math.exp(-(span * span) / (2 * ell * ell)).toFixed(2)}</strong>.</div>`
+```
+
+**Prior on the length scale:** inverse-gamma IG(3, 8) [@betancourtRobustGaussianProcess], truncated
+to [0.5, 12] years (median ≈ 3 years)
+
+```{ojs}
+Plot.plot({
+  width: Math.min(width, 860),
+  height: 120,
+  marginLeft: 45,
+  style: {background: "transparent", color: pal.text},
+  x: {domain: [0, 12.5], label: "Length scale ℓ (years) →"},
+  y: {label: null, ticks: []},
+  marks: [
+    Plot.areaY(invGammaTruncated(3, 8, 0.5, 12), {x: "ell", y: "density", fill: pal.muted, fillOpacity: 0.2}),
+    Plot.line(invGammaTruncated(3, 8, 0.5, 12), {x: "ell", y: "density", stroke: pal.muted, strokeWidth: 1.5}),
+    Plot.ruleX([ell], {stroke: pal.blue, strokeWidth: 2}),
+    Plot.ruleY([0], {stroke: pal.muted})
+  ]
+})
+```
+
+::::
+
+The inverse-gamma prior's light left tail regularises against implausibly short length scales, while its
+heavier right tail still allows smooth trajectories. As a computational safeguard, $\ell_i$ is truncated
+to $[0.5, 12]$ years, mirroring the shortest wave spacing and the longest panel span in the data. The
+prior places little mass outside this interval, and posterior mass did not accumulate at either bound.
+
+## 3 · Missing waves: the GP fills the gaps
+
+Missing observations are a major concern in panels, where long fielding periods make item nonresponse,
+skipped waves, or dropout more likely [@struminskaya2022risk]. Assuming ignorable missingness
+[@rubin1976inference], a missing wave adds nothing to the likelihood.
+The latent state there enters the posterior only through the Gaussian Process prior: conditional on
+$\ell_i$ and the latent states at observed occasions, its mean is a kernel-weighted combination of
+these states. **The GP prior thus acts as the imputation model** for $\boldsymbol{\theta}_i$. Mask some waves below and watch the posterior band. An interior gap is pinned
+down from both sides. A leading or terminal gap can only lean on one side, which is why [Study 2](simulation.qmd#study-2) finds
+larger errors there.
+
+:::: {.widget}
+
+```{ojs}
+ew = waves.filter((d) => d.dataset === "energytransition")
+ewStart = ew[0].year_decimal
+labels = ew.map((d) => d.date.slice(0, 4))
+
+// Illustrative (simulated) person, not a respondent: smooth truth + noisy wave-level information
+truthFn = (t) => 0.2 + 0.75 * Math.sin(0.55 * t + 0.4) - 0.07 * t
+noiseSd = 0.3
+obsData = {
+  const r = rng(7);
+  return ew.map((d, i) => ({
+    label: labels[i], t: d.time_continuous, year: d.year_decimal,
+    y: truthFn(d.time_continuous) + noiseSd * r.normal()
+  }));
+}
+
+presets = ({
+  "All observed": [],
+  "Interior gap": ["2019", "2020", "2021"],
+  "Leading gap": ["2014", "2015", "2016"],
+  "Terminal gap": ["2023", "2024", "2025"]
+})
+
+viewof pattern = Inputs.radio(Object.keys(presets), {value: "Interior gap", label: "Missingness pattern"})
+viewof observed = Inputs.checkbox(labels, {value: labels, label: "Observed waves"})
+viewof ell2 = Inputs.range([0.5, 12], {value: 2.5, step: 0.1, label: "Length scale ℓ (years)"})
+```
+
+```{ojs}
+//| output: false
+// A preset sets the checkboxes; single waves can then be toggled by hand
+{
+  const missing = presets[pattern];
+  viewof observed.value = labels.filter((l) => !missing.includes(l));
+  viewof observed.dispatchEvent(new Event("input", {bubbles: true}));
+}
+```
+
+```{ojs}
+obsUsed = obsData.filter((d) => observed.includes(d.label))
+obsMasked = obsData.filter((d) => !observed.includes(d.label))
+post = gpPosterior(obsUsed.map((d) => d.t), obsUsed.map((d) => d.y), range(0, 11, 0.05), ell2, noiseSd)
+postRows = post.map((p) => ({
+  year: ewStart + p.t, mean: p.mean, lo: p.mean - 1.96 * p.sd, hi: p.mean + 1.96 * p.sd, truth: truthFn(p.t)
+}))
+
+html`<div class="legend-row">
+  <span><span class="key" style="color:${pal.blue}"></span>posterior mean</span>
+  <span><span class="key band" style="background:${pal.blue}"></span>95% interval</span>
+  <span><span class="key dashed" style="color:${pal.muted}"></span>true trajectory</span>
+  <span><span class="key dot" style="background:${pal.text}"></span>observed wave</span>
+  <span><span class="key ring" style="color:${pal.orange}"></span>masked wave (hidden from the model)</span>
+</div>`
+```
+
+```{ojs}
+Plot.plot({
+  width: Math.min(width, 860),
+  height: 320,
+  marginLeft: 45,
+  style: {background: "transparent", color: pal.text},
+  x: {label: "Year →", tickFormat: "d"},
+  y: {domain: [-2.6, 2.6], label: "↑ Latent trait θ", grid: true},
+  marks: [
+    Plot.ruleX(obsMasked, {x: "year", stroke: pal.orange, strokeOpacity: 0.25, strokeWidth: 6}),
+    Plot.areaY(postRows, {x: "year", y1: "lo", y2: "hi", fill: pal.blue, fillOpacity: 0.2}),
+    Plot.line(postRows, {x: "year", y: "truth", stroke: pal.muted, strokeDasharray: "5,4", strokeWidth: 1.5}),
+    Plot.line(postRows, {x: "year", y: "mean", stroke: pal.blue, strokeWidth: 2.5}),
+    Plot.dot(obsUsed, {x: "year", y: "y", fill: pal.text, r: 4.5, stroke: pal.surface, strokeWidth: 2}),
+    Plot.dot(obsMasked, {x: "year", y: "y", stroke: pal.orange, strokeWidth: 2, r: 5}),
+    Plot.tip(postRows, Plot.pointerX({x: "year", y: "mean",
+      title: (d) => `${d.year.toFixed(1)}\nposterior mean ${d.mean.toFixed(2)}\n95% interval ${d.lo.toFixed(2)} to ${d.hi.toFixed(2)}\ntruth ${d.truth.toFixed(2)}`}))
+  ]
+})
+```
+
+```{ojs}
+summarise = (set) => {
+  if (set.length === 0) return null;
+  const p = gpPosterior(obsUsed.map((d) => d.t), obsUsed.map((d) => d.y), set.map((d) => d.t), ell2, noiseSd);
+  const err = p.reduce((s, q, i) => s + Math.abs(q.mean - truthFn(set[i].t)), 0) / p.length;
+  const width = p.reduce((s, q) => s + 2 * 1.96 * q.sd, 0) / p.length;
+  return {err, width};
+}
+sMasked = summarise(obsMasked)
+sObs = summarise(obsUsed)
+
+html`<div class="readout">
+  ${sMasked
+    ? html`Masked waves: mean absolute error <strong>${sMasked.err.toFixed(2)}</strong>,
+           mean 95% interval width <strong>${sMasked.width.toFixed(2)}</strong>. `
+    : ""}
+  ${sObs
+    ? html`Observed waves: error <strong>${sObs.err.toFixed(2)}</strong>,
+           interval width <strong>${sObs.width.toFixed(2)}</strong>.`
+    : "No wave observed: the posterior equals the prior."}
+</div>`
+```
+
+::::
+
+This widget simplifies the model in one respect: the latent state at each observed wave is treated as
+measured with fixed noise. In the GP-GRM this information comes from the item responses through the
+graded response model above. The person shown is simulated, not a survey respondent.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
