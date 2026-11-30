@@ -23,9 +23,8 @@ preferred-citation:
   title: "The Gaussian Process–Graded Response Model for Continuous Estimation of Attitudinal Dynamics with Item-Specific Thresholds"
   status: preprint
   year: 2026
-  # TODO arXiv: replace XXXX.XXXXX
   repository: "arXiv"
-  url: "https://arxiv.org/abs/XXXX.XXXXX"
+  url: "https://arxiv.org/abs/2611.36232"
   authors:
     - family-names: Baldzuhn
       given-names: Clemens

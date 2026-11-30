@@ -3,12 +3,11 @@ bibentry(
   title = "The Gaussian Process--Graded Response Model for Continuous Estimation of Attitudinal Dynamics with Item-Specific Thresholds",
   author = c(person("Clemens", "Baldzuhn"), person("Frank", "Mangold"), person("Nadja", "Klein")),
   year = "2026",
-  # TODO arXiv: replace XXXX.XXXXX (note, url, textVersion)
-  note = "arXiv preprint arXiv:XXXX.XXXXX",
-  url = "https://arxiv.org/abs/XXXX.XXXXX",
+  note = "arXiv preprint arXiv:2611.36232",
+  url = "https://arxiv.org/abs/2611.36232",
   textVersion = paste(
     "Baldzuhn, C., Mangold, F., & Klein, N. (2026).",
     "The Gaussian Process-Graded Response Model for continuous estimation of attitudinal",
-    "dynamics with item-specific thresholds. arXiv preprint arXiv:XXXX.XXXXX."
+    "dynamics with item-specific thresholds. arXiv preprint arXiv:2611.36232."
   )
 )

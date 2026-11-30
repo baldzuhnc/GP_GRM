@@ -30,7 +30,7 @@ library(gpgrm)
 fit <- fit_gp_grm(gpgrm_data(example_panel, time = "date"))
 ```
 
-[Get started →](get-started.qmd){.btn .btn-primary} [Code on GitHub](https://github.com/baldzuhnc/GP_GRM){.btn .btn-outline-secondary} [Paper on arXiv (link follows)]{.btn .btn-outline-secondary .disabled}
+[Get started →](get-started.qmd){.btn .btn-primary} [Code on GitHub](https://github.com/baldzuhnc/GP_GRM){.btn .btn-outline-secondary} [Paper on arXiv](https://arxiv.org/abs/2611.36232){.btn .btn-outline-secondary}
 
 ![How the GP-GRM works: a respondent's latent attitude evolves in continuous time as a Gaussian process. The band (posterior mean, draws and 90% interval) widens between interviews; grey lines are prior draws. At each interview, the attitude produces ordinal answers to four items through item-specific thresholds (right).](assets/gp_grm_overview.png){fig-alt="Diagram: an orange latent trajectory over seven irregularly spaced interviews with an uncertainty band that widens in the long gap between interviews 3 and 4; below, the 1-to-5 answers to four items at each interview; right, four bars showing each item's own threshold positions."}
 
@@ -121,9 +121,7 @@ attitudes toward refugees.
 
 > Baldzuhn, C., Mangold, F., & Klein, N. (2026). *The Gaussian Process–Graded Response Model for
 > continuous estimation of attitudinal dynamics with item-specific thresholds*. arXiv preprint
-> arXiv:XXXX.XXXXX. <!-- TODO arXiv: replace XXXX.XXXXX here, in the button above, README.md, CITATION.cff, inst/CITATION -->
-
-Preprint on arXiv: *link follows*.
+> [arXiv:2611.36232](https://arxiv.org/abs/2611.36232).
 
 ## References {.unnumbered}
 

@@ -140,9 +140,7 @@ If you use gpgrm, please cite the paper:
 
 > Baldzuhn, C., Mangold, F., & Klein, N. (2026). *The Gaussian Process–Graded Response Model
 > for continuous estimation of attitudinal dynamics with item-specific thresholds*. arXiv preprint
-> arXiv:XXXX.XXXXX. <!-- TODO arXiv: add ID and link -->
-
-Preprint on arXiv: *link follows*.
+> [arXiv:2611.36232](https://arxiv.org/abs/2611.36232).
 
 `citation("gpgrm")` gives the BibTeX entry; see also [`CITATION.cff`](CITATION.cff).
 
