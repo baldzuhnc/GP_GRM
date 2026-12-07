@@ -3,6 +3,9 @@ title: "GP-GRM: Gaussian Process Graded Response Model"
 subtitle: "Bayesian longitudinal IRT for ordinal panel data, with the R package gpgrm"
 description: "The Gaussian Process Graded Response Model (GP-GRM) estimates continuous-time latent trajectories from ordinal survey items with item-specific thresholds. Free R package gpgrm, fitted with Stan (stanli)."
 toc: false
+# Link-card image (Open Graph / Bluesky): set here, otherwise Quarto takes the first figure on the page
+image: assets/gp_grm_social.png
+image-alt: "GP-GRM, Gaussian Process Graded Response Model: an orange latent trajectory over seven irregularly spaced interviews, item-specific threshold bars on the same scale, and the ordinal answers to four items at each interview."
 author:
   - name: Clemens Baldzuhn
     affiliation: GESIS – Leibniz Institute for the Social Sciences
@@ -32,7 +35,7 @@ fit <- fit_gp_grm(gpgrm_data(example_panel, time = "date"))
 
 [Get started →](get-started.qmd){.btn .btn-primary} [Code on GitHub](https://github.com/baldzuhnc/GP_GRM){.btn .btn-outline-secondary} [Paper on arXiv](https://arxiv.org/abs/2611.36232){.btn .btn-outline-secondary}
 
-![How the GP-GRM works: a respondent's latent attitude evolves in continuous time as a Gaussian process. The band (posterior mean, draws and 90% interval) widens between interviews; grey lines are prior draws. At each interview, the attitude produces ordinal answers to four items through item-specific thresholds (right).](assets/gp_grm_overview.png){fig-alt="Diagram: an orange latent trajectory over seven irregularly spaced interviews with an uncertainty band that widens in the long gap between interviews 3 and 4; below, the 1-to-5 answers to four items at each interview; right, four bars showing each item's own threshold positions."}
+![How the GP-GRM works: a respondent's latent attitude θ(t) evolves in continuous time as a Gaussian process (orange: posterior mean, draws and 90% band, wide between interviews; grey: prior draws). Each item has its own thresholds on the same latent scale (right). At interview W6, θ(t) falls into category 2, 1, 1 and 2 of the four items: the answers given at W6 (circled).](assets/gp_grm_overview.png){fig-alt="Diagram: an orange latent trajectory over seven irregularly spaced interviews with an uncertainty band that widens in the long gap between interviews 3 and 4. Right of it, four bars on the same vertical scale show each item's own category thresholds. A dashed line from the trajectory at interview 6 crosses the bars and marks the categories hit, which match the circled answers at interview 6 in the grid of 1-to-5 answers below."}
 
 ## What the simulation studies show
 

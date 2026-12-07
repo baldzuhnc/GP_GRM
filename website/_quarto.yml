@@ -12,7 +12,7 @@ website:
   description: "GP-GRM: the Gaussian Process Graded Response Model, a Bayesian longitudinal IRT model for ordinal panel data, with the R package gpgrm"
   site-url: "https://baldzuhnc.github.io/GP_GRM/"
   repo-url: "https://github.com/baldzuhnc/GP_GRM"
-  image: assets/gp_grm_overview.png
+  image: assets/gp_grm_social.png # link-card image, 1.91:1 (Open Graph / Bluesky); made by data-raw/make_readme_figure.R
   open-graph: true
   twitter-card: true
   navbar:

@@ -13,7 +13,7 @@ response thresholds** (graded response model). The result is a person-specific t
 with full posterior uncertainty that can be evaluated at any date: between waves, in waves a
 person skipped, and at irregularly spaced waves.
 
-![The GP-GRM: a latent attitude evolves in continuous time as a Gaussian process (top: posterior mean, draws and 90% band, wide between interviews; grey: prior draws); at each interview it produces ordinal answers through item-specific thresholds (right) for four items (bottom).](man/figures/readme_figure.png)
+![The GP-GRM: a latent attitude θ(t) evolves in continuous time as a Gaussian process (orange: posterior mean, draws and 90% band, wide between interviews; grey: prior draws). Each item has its own thresholds on the same latent scale (right); at interview W6, θ(t) falls into the circled answer categories of the four items (bottom).](man/figures/readme_figure.png)
 
 Website with interactive explanations, simulation results and a tutorial:
 **<https://baldzuhnc.github.io/GP_GRM/>**

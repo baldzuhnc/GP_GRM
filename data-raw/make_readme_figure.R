@@ -1,9 +1,13 @@
 # ==================== make_readme_figure.R ==================== ####
-# Illustration for the README: one person's latent trajectory in continuous time (GP prior),
-# the ordinal answers it produces through item-specific thresholds (graded response model).
+# Title illustration: one person's latent trajectory in continuous time (GP prior) and the ordinal
+# answers it produces through item-specific thresholds (graded response model). The threshold
+# ladders share the theta axis with the trajectory; one interview is traced through
+# (theta(W) -> thresholds -> answers).
 # Simulated data only; the posterior is a Gaussian approximation for illustration, not a model fit.
 # Input:  none
-# Output: man/figures/readme_figure.png
+# Output: man/figures/readme_figure.png        (README)
+#         website/assets/gp_grm_overview.png   (website home page figure)
+#         website/assets/gp_grm_social.png     (Open Graph / Bluesky link card, 1.91:1, with title)
 # Run:    Rscript data-raw/make_readme_figure.R   (from the repo root; needs tidyverse + patchwork)
 
 library(tidyverse)
@@ -14,14 +18,16 @@ seed <- 11 # fixed so the README figure is stable
 length_scale <- 1.2 # GP length scale ell (years)
 latent_noise <- 0.45 # sd of the latent response around theta(t), used for the illustration
 wave_times <- c(0.5, 1.5, 2.6, 5.6, 6.6, 7.9, 9.4) # irregular interview dates (years), gap between W3 and W4
-n_draws <- 12
-base_size <- 15
+n_draws <- 6 # few, thick draws read better at thumbnail size than many thin ones
+n_prior <- 5
+highlight_wave <- 6 # interview traced through theta(W) -> thresholds -> answers
+base_size <- 18
 
 col_main <- "#E8702A" # orange of the GP-IRT explainer
 col_band <- "#F7D9C6"
-col_prior <- "#C9CED6"
+col_prior <- "#D5D9E0"
 col_ink <- "#222B36"
-col_grid <- "#B8C0CC"
+col_grid <- "#C9CED6"
 col_cats <- c("#FBE3D3", "#F4B994", "#E8702A", "#B24E14", "#6E2C08") # categories 1-5
 
 # Item-specific thresholds b_jc on the latent scale (GRM: location, spread and spacing differ by item)
@@ -66,7 +72,7 @@ post_sd <- sqrt(pmax(diag(post_cov), 0))
 chol_post <- chol(post_cov + diag(1e-8, length(grid)))
 post_draws <- t(chol_post) %*% matrix(rnorm(length(grid) * n_draws), ncol = n_draws) + post_mean
 chol_prior <- chol(K_gg + diag(1e-8, length(grid)))
-prior_draws <- t(chol_prior) %*% matrix(rnorm(length(grid) * 6), ncol = 6)
+prior_draws <- t(chol_prior) %*% matrix(rnorm(length(grid) * n_prior), ncol = n_prior)
 
 trajectory <- tibble(t = grid, mean = post_mean, lower = post_mean - 1.645 * post_sd, upper = post_mean + 1.645 * post_sd)
 
@@ -74,67 +80,19 @@ draws_long <- bind_rows(
   as_tibble(post_draws, .name_repair = ~ paste0("d", seq_along(.x))) |> mutate(t = grid, type = "posterior"),
   as_tibble(prior_draws, .name_repair = ~ paste0("d", seq_along(.x))) |> mutate(t = grid, type = "prior")
 ) |>
-  pivot_longer(starts_with("d"), names_to = "draw", values_to = "theta")
+  pivot_longer(starts_with("d"), names_to = "draw", values_to = "theta", values_drop_na = TRUE) # n_prior < n_draws -> NA columns
 
-y_limits <- c(-2.7, 2.5)
+# Latent range shown: 0.45 beyond the outermost thresholds, so the open-ended categories 1 and 5 of
+# every item get a band tall enough for their digit
+y_limits <- c(min(thresholds$b1) - 0.45, max(thresholds$b4) + 0.45)
 
-# ==================== Panel A: latent trajectory ==================== ####
-p_traj <- ggplot() +
-  geom_vline(xintercept = wave_times, colour = col_grid, linewidth = 0.4) +
-  geom_line(
-    data = filter(draws_long, type == "prior"),
-    aes(t, theta, group = draw), colour = col_prior, linewidth = 0.4, alpha = 0.8
-  ) +
-  geom_ribbon(data = trajectory, aes(t, ymin = lower, ymax = upper), fill = col_band, alpha = 0.85) +
-  geom_line(
-    data = filter(draws_long, type == "posterior"),
-    aes(t, theta, group = draw), colour = col_main, linewidth = 0.35, alpha = 0.55
-  ) +
-  geom_line(data = trajectory, aes(t, mean), colour = col_main, linewidth = 1.6) +
-  annotate("text", x = 4.1, y = 2.25, label = "wide between interviews", colour = col_ink,
-           size = base_size / 3.4, hjust = 0.5) +
-  annotate("segment", x = 4.1, xend = 4.1, y = 2.05, yend = 1.45, colour = col_ink, linewidth = 0.3,
-           arrow = arrow(length = unit(0.12, "cm"))) +
-  annotate("text", x = 0.05, y = -2.55, label = "posterior mean, draws and 90% band of θ(t);  grey: GP prior",
-           colour = "#6B7480", size = base_size / 3.8, hjust = 0) +
-  scale_x_continuous(limits = c(0, 10), expand = c(0, 0)) +
-  scale_y_continuous(limits = y_limits, expand = c(0, 0)) +
-  labs(x = NULL, y = expression("Latent attitude  " * theta[i](t))) +
-  theme_minimal(base_size = base_size) +
-  theme(
-    panel.grid = element_blank(),
-    axis.text = element_blank(),
-    axis.line.y = element_line(colour = col_ink, linewidth = 0.6),
-    axis.title.y = element_text(colour = col_ink, margin = margin(r = 6)),
-    plot.margin = margin(10, 4, 0, 10)
-  )
+# ==================== Threshold ladders and traced interview ==================== ####
+# Ladders sit right of the trajectory (x > 10 in data units), so they share the theta axis with it
+ladder_x <- 10.55 + 0.5 * (seq_along(items) - 1)
+ladder_half <- 0.19
+x_max <- max(ladder_x) + 0.35
 
-# ==================== Panel B: ordinal answers ==================== ####
-p_answers <- answers |>
-  mutate(item = factor(item, levels = rev(items))) |>
-  ggplot(aes(t, item)) +
-  geom_vline(xintercept = wave_times, colour = col_grid, linewidth = 0.4) +
-  geom_point(aes(fill = factor(category)), shape = 21, size = 7.2, colour = "white", stroke = 0.8) +
-  geom_text(aes(label = category, colour = category >= 3), size = base_size / 3.6, fontface = "bold") +
-  scale_fill_manual(values = col_cats, guide = "none") +
-  scale_colour_manual(values = c(`FALSE` = col_ink, `TRUE` = "white"), guide = "none") +
-  scale_x_continuous(
-    limits = c(0, 10), expand = c(0, 0),
-    breaks = wave_times, labels = paste0("W", seq_along(wave_times))
-  ) +
-  labs(x = "interview dates in continuous time", y = NULL) +
-  theme_minimal(base_size = base_size) +
-  theme(
-    panel.grid = element_blank(),
-    axis.line.x = element_line(colour = col_ink, linewidth = 0.6, arrow = arrow(length = unit(0.18, "cm"))),
-    axis.text.y = element_text(colour = col_ink),
-    axis.text.x = element_text(colour = col_ink),
-    axis.title.x = element_text(colour = "#6B7480", hjust = 1, size = base_size * 0.8),
-    plot.margin = margin(0, 4, 6, 10)
-  )
-
-# ==================== Panel C: item-specific thresholds ==================== ####
-category_bands <- thresholds |>
+ladder_bands <- thresholds |>
   mutate(b0 = y_limits[1], b5 = y_limits[2]) |>
   pivot_longer(starts_with("b"), names_to = "k", values_to = "b") |>
   mutate(k = as.integer(str_remove(k, "b"))) |>
@@ -143,37 +101,118 @@ category_bands <- thresholds |>
   mutate(ymin = b, ymax = lead(b), category = k + 1) |>
   ungroup() |>
   filter(!is.na(ymax)) |>
-  mutate(x = match(item, items))
+  mutate(x = ladder_x[match(item, items)])
 
-threshold_ticks <- thresholds |>
-  pivot_longer(starts_with("b"), names_to = "k", values_to = "b") |>
-  mutate(x = match(item, items))
+ladder_labels <- tibble(item = items, x = ladder_x, label = str_remove(item, "Item "))
 
-p_thresholds <- ggplot(category_bands) +
-  geom_rect(aes(xmin = x - 0.32, xmax = x + 0.32, ymin = ymin, ymax = ymax, fill = factor(category)),
-            colour = "white", linewidth = 0.6) +
-  geom_text(aes(x = x, y = (pmax(ymin, -2.4) + pmin(ymax, 2.2)) / 2, label = category,
-                colour = category >= 3), size = base_size / 3.8, fontface = "bold") +
-  geom_segment(data = threshold_ticks, aes(x = x - 0.42, xend = x + 0.42, y = b, yend = b),
-               colour = col_ink, linewidth = 0.5) +
+# Traced interview: the answers there are the categories of the posterior mean (no noise), so the
+# dashed line, the outlined ladder bands and the circled answers agree
+t_highlight <- wave_times[highlight_wave]
+theta_highlight <- post_mean[which.min(abs(grid - t_highlight))]
+
+trace_categories <- thresholds |>
+  mutate(category = 1 + (theta_highlight > b1) + (theta_highlight > b2) + (theta_highlight > b3) + (theta_highlight > b4)) |>
+  select(item, category)
+
+answers <- answers |>
+  left_join(trace_categories, by = "item", relationship = "many-to-one", suffix = c("", "_trace")) |>
+  mutate(category = if_else(t == t_highlight, category_trace, category)) |>
+  select(t, item, category)
+
+trace_hits <- ladder_bands |>
+  inner_join(trace_categories, by = c("item", "category"), relationship = "one-to-one")
+
+# ==================== Panel A: latent trajectory and threshold ladders ==================== ####
+p_traj <- ggplot() +
+  geom_segment(aes(x = wave_times, xend = wave_times, y = y_limits[1], yend = y_limits[2]),
+               colour = col_grid, linewidth = 0.7) +
+  geom_line(data = filter(draws_long, type == "prior"), aes(t, theta, group = draw),
+            colour = col_prior, linewidth = 1) +
+  geom_ribbon(data = trajectory, aes(t, ymin = lower, ymax = upper), fill = col_band, alpha = 0.9) +
+  geom_line(data = filter(draws_long, type == "posterior"), aes(t, theta, group = draw),
+            colour = col_main, linewidth = 0.8, alpha = 0.6) +
+  geom_line(data = trajectory, aes(t, mean), colour = col_main, linewidth = 3, lineend = "round") +
+  # traced interview: vertical line, dashed line from theta(W) to the ladders (hidden behind them)
+  geom_segment(aes(x = t_highlight, xend = t_highlight, y = y_limits[1], yend = y_limits[2]),
+               colour = col_ink, linewidth = 1) +
+  geom_segment(aes(x = t_highlight, xend = max(ladder_x) + ladder_half + 0.08,
+                   y = theta_highlight, yend = theta_highlight),
+               colour = col_ink, linewidth = 1, linetype = "22") +
+  geom_point(aes(x = t_highlight, y = theta_highlight), shape = 21, size = 5, fill = "white",
+             colour = col_ink, stroke = 1.5) +
+  geom_rect(data = ladder_bands, aes(xmin = x - ladder_half, xmax = x + ladder_half, ymin = ymin, ymax = ymax,
+                                     fill = factor(category)), colour = "white", linewidth = 0.8) +
+  geom_rect(data = trace_hits, aes(xmin = x - ladder_half, xmax = x + ladder_half, ymin = ymin, ymax = ymax),
+            fill = NA, colour = col_ink, linewidth = 1.3) +
+  geom_text(data = ladder_bands, aes(x = x, y = (ymin + ymax) / 2, label = category, colour = category >= 3),
+            size = base_size / 4.8, fontface = "bold") + # small enough for item 2's narrow bands
+  geom_text(data = ladder_labels, aes(x = x, y = y_limits[2] + 0.2, label = label),
+            colour = col_ink, size = base_size / 3.4) +
+  annotate("text", x = mean(ladder_x), y = y_limits[2] + 0.65, label = "item", colour = col_ink,
+           size = base_size / 3.4) +
   scale_fill_manual(values = col_cats, guide = "none") +
   scale_colour_manual(values = c(`FALSE` = col_ink, `TRUE` = "white"), guide = "none") +
-  scale_x_continuous(breaks = seq_along(items), labels = items, expand = expansion(add = 0.4)) +
-  scale_y_continuous(limits = y_limits, expand = c(0, 0)) +
-  labs(x = NULL, y = NULL, title = "Item-specific thresholds") +
-  theme_minimal(base_size = base_size) +
+  scale_x_continuous(limits = c(0, x_max), expand = c(0, 0)) +
+  # oob_keep: prior draws leaving the range are clipped at the panel edge, not dropped
+  scale_y_continuous(limits = c(y_limits[1], y_limits[2] + 0.85), expand = c(0, 0), oob = scales::oob_keep) +
+  labs(x = NULL, y = expression(theta(t))) +
+  theme_void(base_size = base_size) +
   theme(
-    panel.grid = element_blank(),
-    axis.text.y = element_blank(),
-    axis.text.x = element_text(colour = col_ink, size = base_size * 0.8),
-    plot.title = element_text(colour = col_ink, size = base_size * 0.95, hjust = 0.5),
-    plot.margin = margin(10, 10, 0, 14)
+    axis.title.y = element_text(colour = col_ink, angle = 0, vjust = 0.5, size = base_size * 1.3,
+                                margin = margin(r = 8)),
+    plot.margin = margin(10, 10, 0, 10)
+  )
+
+# ==================== Panel B: ordinal answers ==================== ####
+answers_plot <- answers |>
+  mutate(item = factor(item, levels = rev(items)))
+
+p_answers <- ggplot(answers_plot, aes(t, item)) +
+  geom_vline(xintercept = wave_times, colour = col_grid, linewidth = 0.7) +
+  geom_vline(xintercept = t_highlight, colour = col_ink, linewidth = 1) +
+  geom_point(aes(fill = factor(category)), shape = 21, size = 9, colour = "white", stroke = 1) +
+  geom_point(data = filter(answers_plot, t == t_highlight),
+             shape = 21, size = 10.5, fill = NA, colour = col_ink, stroke = 1.5) +
+  geom_text(aes(label = category, colour = category >= 3), size = base_size / 3.6, fontface = "bold") +
+  annotate("segment", x = 0, xend = 10.15, y = 0.4, yend = 0.4, colour = col_ink, linewidth = 1,
+           arrow = arrow(length = unit(0.25, "cm"), type = "closed")) +
+  scale_fill_manual(values = col_cats, guide = "none") +
+  scale_colour_manual(values = c(`FALSE` = col_ink, `TRUE` = "white"), guide = "none") +
+  scale_x_continuous(limits = c(0, x_max), expand = c(0, 0),
+                     breaks = wave_times, labels = paste0("W", seq_along(wave_times))) +
+  coord_cartesian(clip = "off") +
+  labs(x = NULL, y = NULL) +
+  theme_void(base_size = base_size) +
+  theme(
+    axis.text.y = element_text(colour = col_ink, hjust = 1, margin = margin(r = 6)),
+    axis.text.x = element_text(colour = col_ink, size = base_size * 1.05, margin = margin(t = 8)),
+    plot.margin = margin(4, 10, 10, 10)
   )
 
 # ==================== Combine and save ==================== ####
-p_readme <- p_traj + p_answers + p_thresholds + plot_spacer() +
-  plot_layout(design = "AC\nBD", widths = c(3.2, 1), heights = c(3, 1.25)) &
-  theme(plot.background = element_rect(fill = "white", colour = NA))
+white_background <- theme(plot.background = element_rect(fill = "white", colour = NA))
 
-dir.create("docs", showWarnings = FALSE)
+p_readme <- p_traj + p_answers +
+  plot_layout(ncol = 1, heights = c(3, 1.35)) &
+  white_background
+
 ggsave("man/figures/readme_figure.png", p_readme, width = 13, height = 6, dpi = 200, bg = "white")
+ggsave("website/assets/gp_grm_overview.png", p_readme, width = 13, height = 6, dpi = 200, bg = "white")
+
+# Social card: 2400x1260 px = 1.905:1, the Open Graph / Bluesky card ratio, so nothing is cropped.
+# Title kept small and outer margins tight so both the ladders (digits) and the answer rows
+# (circles) keep enough height.
+p_social <- p_traj + p_answers +
+  plot_layout(ncol = 1, heights = c(3, 1.75)) +
+  plot_annotation(
+    title = "GP-GRM",
+    subtitle = "Gaussian Process Graded Response Model",
+    theme = theme(
+      plot.title = element_text(colour = col_ink, size = base_size * 1.6, face = "bold", margin = margin(b = 0)),
+      plot.subtitle = element_text(colour = "#6B7480", size = base_size * 1, margin = margin(b = 0)),
+      plot.margin = margin(18, 40, 12, 40)
+    )
+  ) &
+  white_background
+
+ggsave("website/assets/gp_grm_social.png", p_social, width = 12, height = 6.3, dpi = 200, bg = "white")
