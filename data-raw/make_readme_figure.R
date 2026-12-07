@@ -8,6 +8,7 @@
 # Output: man/figures/readme_figure.png        (README)
 #         website/assets/gp_grm_overview.png   (website home page figure)
 #         website/assets/gp_grm_social.png     (Open Graph / Bluesky link card, 1.91:1, with title)
+#         .github/social_preview.png           (GitHub repo social preview, 2:1; uploaded by hand in Settings)
 # Run:    Rscript data-raw/make_readme_figure.R   (from the repo root; needs tidyverse + patchwork)
 
 library(tidyverse)
@@ -216,3 +217,7 @@ p_social <- p_traj + p_answers +
   white_background
 
 ggsave("website/assets/gp_grm_social.png", p_social, width = 12, height = 6.3, dpi = 200, bg = "white")
+
+# GitHub repo social preview: 2:1 (GitHub crops other ratios), 2560x1280 px, must stay below 1 MB.
+# Not settable via git or the API: upload in GitHub -> Settings -> General -> Social preview.
+ggsave(".github/social_preview.png", p_social, width = 12.8, height = 6.4, dpi = 200, bg = "white")
